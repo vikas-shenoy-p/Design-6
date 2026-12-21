@@ -1,4 +1,8 @@
-       # fewer times counts as worse
+#Method 1 - Map+regular sort - N+NlogN  - Store in a map, then go through it all to get things starting with input entered, 
+#then sort all of it for top 3
+
+#Method 2 - Map+Min heap size k=3 - N+N - Store in a map, then go through it all to get things starting with input entered, 
+#then get top 3 using a min heap of size 3 so Nlog3=>N
 class Pair:
 
     def __init__(self,sentence,count):
