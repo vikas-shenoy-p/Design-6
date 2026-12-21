@@ -43,67 +43,119 @@
 #Method 3 - Map+Min heap size k=3+Trie - n (length of search input, n<<<<<<N) - Store in a map,
 #also same time build Trie with each node having all words possible at this node in a startswith list 
 #then go to the node in the trie, get all ele of starstwith list and put in a min heap of size k=3
-import heapq
+# import heapq
 
-class Pair:
-    def __init__(self, sentence, count):
-        self.sentence = sentence
-        self.count = count
+# class Pair:
+#     def __init__(self, sentence, count):
+#         self.sentence = sentence
+#         self.count = count
 
-    def __lt__(self, other):                     # True if self is WORSE (worse goes on top and is removed first)
-        if self.count == other.count:
-            return self.sentence > other.sentence
-        return self.count < other.count
+#     def __lt__(self, other):                     # True if self is WORSE (worse goes on top and is removed first)
+#         if self.count == other.count:
+#             return self.sentence > other.sentence
+#         return self.count < other.count
 
-class TrieNode:
+# class TrieNode:
+#     def __init__(self):
+#         self.children = [None for _ in range(27)]   # 'a'-'z' → 0-25, ' ' → 26
+#         self.startsWith = []                        # every sentence with this node's prefix
+
+# class AutocompleteSystem:
+#     def __init__(self, sentences: list[str], times: list[int]):
+#         self.m = {}
+#         self.root = TrieNode()
+#         for s, t in zip(sentences, times):
+#             if s not in self.m:
+#                 self.insert(s)                      # add to the Trie only once per sentence
+#             self.m[s] = self.m.get(s, 0) + t
+#         self.search = ''
+#         self.curr = self.root                       # the node for what's been typed so far
+
+#     def idx(self, ch):
+#         return 26 if ch == ' ' else ord(ch) - ord('a')
+
+#     def insert(self, sentence):
+#         node = self.root
+#         for ch in sentence:
+#             i = self.idx(ch)
+#             if not node.children[i]:
+#                 node.children[i] = TrieNode()
+#             node = node.children[i]
+#             node.startsWith.append(sentence)        # this sentence has this node's prefix
+
+#     def input(self, c: str) -> list[str]:
+#         if c == '#':
+#             if self.search not in self.m:           # a new sentence: add it to the Trie
+#                 self.insert(self.search)
+#             self.m[self.search] = self.m.get(self.search, 0) + 1
+#             self.search = ''
+#             self.curr = self.root
+#             return []
+
+#         self.search += c
+#         if self.curr:                               # move one step down for the new character
+#             self.curr = self.curr.children[self.idx(c)]
+#         if not self.curr:                           # nothing has this prefix (it stays None until '#')
+#             return []
+
+#         h = []
+#         for sentence in self.curr.startsWith:       # only the sentences with this prefix
+#             heapq.heappush(h, Pair(sentence, self.m[sentence]))
+#             if len(h) > 3:
+#                 heapq.heappop(h)
+#         res = []
+#         while h:
+#             res.append(heapq.heappop(h).sentence)
+#         return res[::-1]
+
+# Method 4 - Map + Trie, where each node stores only its top 3 (sorted) - O(1)
+# Map: sentence -> count. Trie: each node keeps the best 3 sentences with that prefix, best first.
+# Typing a character: move one node down and return node.top - O(1), no heap needed.
+# '#' (saving a sentence): update its count, then walk ITS path in the Trie. At each node, add it to top
+#     (if it isn't already there), re-sort (count desc, then alphabetical), and if the size is 4, drop the last.
     def __init__(self):
         self.children = [None for _ in range(27)]   # 'a'-'z' → 0-25, ' ' → 26
-        self.startsWith = []                        # every sentence with this node's prefix
+        self.top = []                               # the best 3 sentences with this prefix, best first
 
 class AutocompleteSystem:
     def __init__(self, sentences: list[str], times: list[int]):
         self.m = {}
         self.root = TrieNode()
         for s, t in zip(sentences, times):
-            if s not in self.m:
-                self.insert(s)                      # add to the Trie only once per sentence
             self.m[s] = self.m.get(s, 0) + t
+        for s in self.m:                            # add each sentence once, using its final count
+            self.update(s)
         self.search = ''
-        self.curr = self.root                       # the node for what's been typed so far
+        self.curr = self.root
 
     def idx(self, ch):
         return 26 if ch == ' ' else ord(ch) - ord('a')
 
-    def insert(self, sentence):
+    def update(self, sentence):
+        # walk this sentence's path and refresh the top 3 at every node along it
         node = self.root
         for ch in sentence:
             i = self.idx(ch)
             if not node.children[i]:
                 node.children[i] = TrieNode()
             node = node.children[i]
-            node.startsWith.append(sentence)        # this sentence has this node's prefix
+            if sentence not in node.top:
+                node.top.append(sentence)
+            node.top.sort(key=lambda s: (-self.m[s], s))   # count high → low, then alphabetical
+            if len(node.top) > 3:
+                node.top.pop()                              # drop the worst (it's last after sorting)
 
     def input(self, c: str) -> list[str]:
         if c == '#':
-            if self.search not in self.m:           # a new sentence: add it to the Trie
-                self.insert(self.search)
             self.m[self.search] = self.m.get(self.search, 0) + 1
+            self.update(self.search)                # its count changed: refresh its path
             self.search = ''
             self.curr = self.root
             return []
 
         self.search += c
-        if self.curr:                               # move one step down for the new character
+        if self.curr:
             self.curr = self.curr.children[self.idx(c)]
-        if not self.curr:                           # nothing has this prefix (it stays None until '#')
+        if not self.curr:
             return []
-
-        h = []
-        for sentence in self.curr.startsWith:       # only the sentences with this prefix
-            heapq.heappush(h, Pair(sentence, self.m[sentence]))
-            if len(h) > 3:
-                heapq.heappop(h)
-        res = []
-        while h:
-            res.append(heapq.heappop(h).sentence)
-        return res[::-1]
+        return self.curr.top                        # already the best 3, in order
