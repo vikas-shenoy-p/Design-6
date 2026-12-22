@@ -113,6 +113,7 @@
 # Typing a character: move one node down and return node.top - O(1), no heap needed.
 # '#' (saving a sentence): update its count, then walk ITS path in the Trie. At each node, add it to top
 #     (if it isn't already there), re-sort (count desc, then alphabetical), and if the size is 4, drop the last.
+class TrieNode:
     def __init__(self):
         self.children = [None for _ in range(27)]   # 'a'-'z' → 0-25, ' ' → 26
         self.top = []                               # the best 3 sentences with this prefix, best first
